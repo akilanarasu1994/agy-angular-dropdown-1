@@ -8,6 +8,7 @@ export interface IUserService {
 
     // Methods to interact with data
     toggleSelection(user: User): void;
+    setSelectedUsers(users: User[]): void;
     setSearchQuery(query: string): void;
 }
 

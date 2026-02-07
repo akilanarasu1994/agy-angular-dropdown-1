@@ -2,7 +2,8 @@
   display: block;
   position: relative;
   font-family: 'Inter', sans-serif;
-  --primary-color: #6366f1; /* Indigo 500 */
+  --primary-color: #6366f1;
+  /* Indigo 500 */
   --primary-hover: #4f46e5;
   --bg-glass: rgba(255, 255, 255, 0.8);
   --border-glass: rgba(255, 255, 255, 0.3);
@@ -56,7 +57,8 @@
   left: 0;
   width: 100%;
   margin-top: 8px;
-  background: white; /* Fallback */
+  background: white;
+  /* Fallback */
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(226, 232, 240, 0.8);
@@ -68,19 +70,30 @@
 }
 
 @keyframes slideDown {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Search Box */
 .search-box {
   padding: 12px;
   border-bottom: 1px solid #f1f5f9;
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
 .search-box input {
   width: 100%;
-  padding: 8px 12px;
+  padding: 8px 32px 8px 12px;
+  /* Space for clear button */
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   outline: none;
@@ -90,6 +103,48 @@
 
 .search-box input:focus {
   border-color: var(--primary-color);
+}
+
+.clear-search-btn {
+  position: absolute;
+  right: 18px;
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  color: #94a3b8;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0;
+}
+
+.clear-search-btn:hover {
+  color: #64748b;
+}
+
+/* Action Bar */
+.action-bar {
+  padding: 8px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.clear-selection-btn {
+  background: none;
+  border: none;
+  color: #ef4444;
+  /* Red 500 */
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.clear-selection-btn:hover {
+  background: #fecaca;
+  /* Red 100 */
 }
 
 /* List Container */
@@ -125,7 +180,8 @@
 }
 
 .list-item.selected {
-  background: #e0e7ff; /* Indigo 50 */
+  background: #e0e7ff;
+  /* Indigo 50 */
 }
 
 .checkbox {
@@ -150,15 +206,10 @@
   font-weight: bold;
 }
 
-.email {
+.item-label {
   flex: 1;
   font-size: 0.9rem;
   color: #334155;
-}
-
-.date {
-  font-size: 0.75rem;
-  color: #94a3b8;
 }
 
 /* Backdrop */
@@ -176,9 +227,11 @@
 .list-container::-webkit-scrollbar {
   width: 6px;
 }
+
 .list-container::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .list-container::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 3px;

@@ -57,6 +57,11 @@ export class UserSignalService implements IUserService {
         });
     }
 
+    setSelectedUsers(users: User[]): void {
+        const newSelected = new Set(users.map(u => u.email));
+        this.selectedUsersState.set(newSelected);
+    }
+
     private generateMockData() {
         const mockUsers: User[] = Array.from({ length: 50 }, (_, i) => ({
             email: `user${i + 1}@example.com`,

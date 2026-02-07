@@ -58,6 +58,9 @@ export class UserRxjsService implements IUserService {
         this.searchQuerySubject.next(query);
     }
 
+    toggleSelection(user: User): void;
+    setSelectedUsers(users: User[]): void;
+
     toggleSelection(user: User): void {
         const currentSelected = this.selectedEmailsSubject.value;
         const newSelected = new Set(currentSelected);
@@ -66,6 +69,11 @@ export class UserRxjsService implements IUserService {
         } else {
             newSelected.add(user.email);
         }
+        this.selectedEmailsSubject.next(newSelected);
+    }
+
+    setSelectedUsers(users: User[]): void {
+        const newSelected = new Set(users.map(u => u.email));
         this.selectedEmailsSubject.next(newSelected);
     }
 

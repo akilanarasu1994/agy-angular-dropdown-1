@@ -2,10 +2,10 @@
   <!-- Trigger Button -->
   <button class="dropdown-trigger" (click)="toggleDropdown()" [class.active]="isOpen()">
     <span class="label">
-      @if (userService.selectedUsers().length === 0) {
-        Select Users...
+      @if (selected().length === 0) {
+      Select Items...
       } @else {
-        {{ userService.selectedUsers().length }} Selected
+      {{ selected().length }} Selected
       }
     </span>
     <span class="arrow" [class.rotated]="isOpen()">▼</span>
@@ -13,39 +13,44 @@
 
   <!-- Dropdown Panel -->
   @if (isOpen()) {
-    <div class="dropdown-panel">
-      <!-- Search -->
-      <div class="search-box">
-        <input 
-          type="text" 
-          placeholder="Search by email..." 
-          (input)="onSearch($event)"
-          autofocus
-        />
-      </div>
-
-      <!-- List -->
-      <div class="list-container">
-        @for (month of groupedUserKeys(); track month) {
-          <div class="group-header">{{ month }}</div>
-          @for (user of getUsersGroup(month); track user.email) {
-            <div class="list-item" (click)="toggleSelection(user)" [class.selected]="isSelected(user)">
-              <div class="checkbox">
-                @if (isSelected(user)) {
-                  <span class="check-icon">✓</span>
-                }
-              </div>
-              <span class="email">{{ user.email }}</span>
-              <span class="date">{{ user.dateAdded | date:'mediumDate' }}</span>
-            </div>
-          }
-        } @empty {
-          <div class="empty-state">No users found.</div>
-        }
-      </div>
+  <div class="dropdown-panel">
+    <!-- Search & Clear -->
+    <div class="search-box">
+      <input #searchInput type="text" placeholder="Search..." (input)="onSearch($event)" [value]="searchTerm()"
+        autofocus />
+      @if (searchTerm()) {
+      <button class="clear-search-btn" (click)="clearSearch()">×</button>
+      }
     </div>
-    
-    <!-- Backdrop to close -->
-    <div class="backdrop" (click)="closeDropdown()"></div>
+
+    <!-- Action Bar (Clear Selection) -->
+    @if (selected().length > 0) {
+    <div class="action-bar">
+      <button class="clear-selection-btn" (click)="clearSelection()">Clear Selection</button>
+    </div>
+    }
+
+    <!-- List -->
+    <div class="list-container">
+      @for (group of groupedKeys(); track group) {
+      <div class="group-header">{{ group }}</div>
+      @for (item of groupedItems()[group]; track getDisplayValue(item)) {
+      <div class="list-item" (click)="toggleItem(item)" [class.selected]="isSelected(item)">
+        <div class="checkbox">
+          @if (isSelected(item)) {
+          <span class="check-icon">✓</span>
+          }
+        </div>
+        <span class="item-label">{{ getDisplayValue(item) }}</span>
+      </div>
+      }
+      } @empty {
+      <div class="empty-state">No items found.</div>
+      }
+    </div>
+  </div>
+
+  <!-- Backdrop to close -->
+  <div class="backdrop" (click)="closeDropdown()"></div>
   }
 </div>

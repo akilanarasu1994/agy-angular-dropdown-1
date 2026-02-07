@@ -1,8 +1,13 @@
-import { Component, Inject, signal, computed } from '@angular/core';
+import { Component, computed, input, output, signal, model } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { USER_SERVICE, IUserService } from '../../services/user-service.token';
-import { User } from '../../models/user.model';
+
+export interface DropdownConfig {
+  groupBy?: string;      // Key to group by (e.g., 'dateAdded')
+  displayKey: string;    // Key to display (e.g., 'email')
+  multiSelect: boolean;
+  groupFormatFn?: (value: any) => string; // Optional formatter for group headers
+}
 
 @Component({
   selector: 'app-dropdown',
@@ -11,14 +16,60 @@ import { User } from '../../models/user.model';
   templateUrl: './dropdown.component.html',
   styleUrl: './dropdown.component.css'
 })
-export class DropdownComponent {
+export class DropdownComponent<T> {
+  // Inputs & Outputs
+  items = input.required<T[]>();
+  selected = model<T[]>([]); // Bidirectional binding
+  config = input.required<DropdownConfig>();
+
+  // Internal State
   isOpen = signal(false);
+  searchTerm = signal('');
 
-  // Memoize grouped keys to iterate over them
-  groupedUserKeys = computed(() => Object.keys(this.userService.groupedUsers()));
+  // Computed Logic
+  filteredItems = computed(() => {
+    const query = this.searchTerm().toLowerCase();
+    const allItems = this.items();
+    const displayKey = this.config().displayKey;
 
-  constructor(@Inject(USER_SERVICE) public userService: IUserService) { }
+    if (!query) return allItems;
 
+    return allItems.filter(item => {
+      const val = (item as any)[displayKey];
+      return String(val).toLowerCase().includes(query);
+    });
+  });
+
+  groupedItems = computed(() => {
+    const items = this.filteredItems();
+    const groupBy = this.config().groupBy;
+
+    if (!groupBy) {
+      return { 'All Items': items };
+    }
+
+    const formatFn = this.config().groupFormatFn;
+
+    return items.reduce((acc, item) => {
+      let groupKey = (item as any)[groupBy];
+
+      if (formatFn) {
+        groupKey = formatFn(groupKey);
+      } else {
+        groupKey = String(groupKey);
+      }
+
+      if (!acc[groupKey]) {
+        acc[groupKey] = [];
+      }
+      acc[groupKey].push(item);
+      return acc;
+    }, {} as Record<string, T[]>);
+  });
+
+  groupedKeys = computed(() => Object.keys(this.groupedItems()));
+
+  // Actions
   toggleDropdown() {
     this.isOpen.update(v => !v);
   }
@@ -29,23 +80,39 @@ export class DropdownComponent {
 
   onSearch(event: Event) {
     const input = event.target as HTMLInputElement;
-    this.userService.setSearchQuery(input.value);
+    this.searchTerm.set(input.value);
   }
 
-  toggleSelection(user: User) {
-    this.userService.toggleSelection(user);
+  clearSearch() {
+    this.searchTerm.set('');
   }
 
-  isSelected(user: User): boolean {
-    // Check if the user is in the selectedUsers signal
-    // For better performance with large lists, we should use a Set<string> of emails,
-    // but here iterating is acceptable for <100 items or we can rely on the service to provide optimal lookup.
-    // The service provides Signal<User[]>.
-    return this.userService.selectedUsers().some(u => u.email === user.email);
+  clearSelection() {
+    this.selected.set([]);
   }
 
-  // Helper for template to get users for a key
-  getUsersGroup(key: string): User[] {
-    return this.userService.groupedUsers()[key] || [];
+  toggleItem(item: T) {
+    const currentSelected = this.selected();
+    const isSelected = this.isSelected(item);
+
+    if (this.config().multiSelect) {
+      if (isSelected) {
+        this.selected.set(currentSelected.filter(i => i !== item));
+      } else {
+        this.selected.set([...currentSelected, item]);
+      }
+    } else {
+      // Single select
+      this.selected.set([item]);
+      this.closeDropdown();
+    }
+  }
+
+  isSelected(item: T): boolean {
+    return this.selected().includes(item);
+  }
+
+  getDisplayValue(item: T): string {
+    return String((item as any)[this.config().displayKey]);
   }
 }
