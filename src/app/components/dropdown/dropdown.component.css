@@ -12,19 +12,24 @@
 
 .dropdown-container {
   position: relative;
-  width: 300px;
+  width: 100%;
+  /* Allow width to be controlled by parent */
+  min-width: 300px;
 }
 
 /* Trigger Button */
 .dropdown-trigger {
   width: 100%;
-  padding: 12px 16px;
+  min-height: 48px;
+  /* Ensure minimum height */
+  padding: 8px 12px;
   background: white;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  /* Align to top for multi-line */
   cursor: pointer;
   transition: all 0.2s ease;
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
@@ -40,10 +45,90 @@
   ring: 2px solid rgba(99, 102, 241, 0.2);
 }
 
+.trigger-content {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.placeholder {
+  color: #94a3b8;
+  padding: 4px 0;
+}
+
+/* Chips */
+.chips-container {
+  display: contents;
+  /* Use flex layout from trigger-content */
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: #e0e7ff;
+  /* Indigo 50 */
+  border: 1px solid #c7d2fe;
+  border-radius: 16px;
+  font-size: 0.85rem;
+  color: #4338ca;
+  /* Indigo 700 */
+  transition: background 0.2s;
+  cursor: default;
+  /* Prevents triggering dropdown toggle */
+}
+
+.chip:hover {
+  background: #c7d2fe;
+  /* Indigo 200 */
+}
+
+.chip-label {
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip-remove {
+  font-size: 1.1rem;
+  line-height: 1;
+  color: #6366f1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  transition: background 0.2s;
+}
+
+.chip-remove:hover {
+  background: rgba(255, 255, 255, 0.5);
+  color: #312e81;
+}
+
+.chip-overflow {
+  padding: 4px 8px;
+  font-size: 0.85rem;
+  color: #64748b;
+  font-weight: 500;
+  background: #f1f5f9;
+  border-radius: 12px;
+}
+
 .arrow {
+  margin-left: 8px;
+  margin-top: 8px;
+  /* Align with first line of chips */
   font-size: 0.8rem;
   color: #94a3b8;
   transition: transform 0.2s;
+  flex-shrink: 0;
 }
 
 .arrow.rotated {

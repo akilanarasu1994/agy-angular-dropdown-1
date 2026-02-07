@@ -1,13 +1,25 @@
 <div class="dropdown-container">
   <!-- Trigger Button -->
   <button class="dropdown-trigger" (click)="toggleDropdown()" [class.active]="isOpen">
-    <span class="label">
+    <div class="trigger-content">
       @if ((selected$ | async)?.length === 0) {
-      Select Items...
+      <span class="placeholder">Select Items...</span>
       } @else {
-      {{ (selected$ | async)?.length }} Selected
+      <div class="chips-container">
+        @for (item of displayChips$ | async; track item) {
+        <div class="chip" (click)="removeChip(item, $event)">
+          <span class="chip-label">{{ getDisplayValue(item) }}</span>
+          <span class="chip-remove">×</span>
+        </div>
+        }
+        @if ((overflowCount$ | async)! > 0) {
+        <div class="chip-overflow">
+          +{{ overflowCount$ | async }} selected
+        </div>
+        }
+      </div>
       }
-    </span>
+    </div>
     <span class="arrow" [class.rotated]="isOpen">▼</span>
   </button>
 
@@ -42,8 +54,6 @@
             <span class="check-icon">✓</span>
             }
           </div>
-          <!-- Need a way to display value safely. Using function call in template is not ideal but okay for now -->
-          <!-- Or pre-compute display values, but items are generic T -->
           <span class="item-label">{{ getDisplayValue(item) }}</span>
         </div>
         }

@@ -48,6 +48,17 @@ export class DropdownComponent<T> implements ControlValueAccessor, OnInit, OnDes
   selected$ = this.selectedSubject.asObservable();
   config$ = this.configSubject.asObservable();
 
+  // Chips Logic
+  readonly MAX_DISPLAY_CHIPS = 20;
+
+  displayChips$ = this.selected$.pipe(
+    map(selected => selected.slice(0, this.MAX_DISPLAY_CHIPS))
+  );
+
+  overflowCount$ = this.selected$.pipe(
+    map(selected => Math.max(0, selected.length - this.MAX_DISPLAY_CHIPS))
+  );
+
   // ControlValueAccessor callbacks
   onChange: (value: T[]) => void = () => { };
   onTouched: () => void = () => { };
@@ -154,6 +165,13 @@ export class DropdownComponent<T> implements ControlValueAccessor, OnInit, OnDes
       this.closeDropdown();
     }
 
+    this.updateSelection(newSelected);
+  }
+
+  removeChip(item: T, event: Event) {
+    event.stopPropagation(); // Prevent dropdown toggle
+    const currentSelected = this.selectedSubject.value;
+    const newSelected = currentSelected.filter(i => i !== item);
     this.updateSelection(newSelected);
   }
 
