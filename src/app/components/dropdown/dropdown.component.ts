@@ -1,118 +1,193 @@
-import { Component, computed, input, output, signal, model } from '@angular/core';
+import { Component, Input, forwardRef, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { ControlValueAccessor, FormControl, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms';
+import { BehaviorSubject, combineLatest, map, Observable, Subject, takeUntil, startWith } from 'rxjs';
 
 export interface DropdownConfig {
-  groupBy?: string;      // Key to group by (e.g., 'dateAdded')
-  displayKey: string;    // Key to display (e.g., 'email')
+  groupBy?: string;
+  displayKey: string;
   multiSelect: boolean;
-  groupFormatFn?: (value: any) => string; // Optional formatter for group headers
+  groupFormatFn?: (value: any) => string;
 }
 
 @Component({
   selector: 'app-dropdown',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './dropdown.component.html',
-  styleUrl: './dropdown.component.css'
+  styleUrl: './dropdown.component.css',
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => DropdownComponent),
+      multi: true
+    }
+  ]
 })
-export class DropdownComponent<T> {
-  // Inputs & Outputs
-  items = input.required<T[]>();
-  selected = model<T[]>([]); // Bidirectional binding
-  config = input.required<DropdownConfig>();
+export class DropdownComponent<T> implements ControlValueAccessor, OnInit, OnDestroy {
+  @Input() set items(value: T[]) {
+    this.itemsSubject.next(value);
+  }
+  @Input() set config(value: DropdownConfig) {
+    this.configSubject.next(value);
+  }
 
   // Internal State
-  isOpen = signal(false);
-  searchTerm = signal('');
+  private itemsSubject = new BehaviorSubject<T[]>([]);
+  private configSubject = new BehaviorSubject<DropdownConfig>({ displayKey: 'name', multiSelect: false });
+  private selectedSubject = new BehaviorSubject<T[]>([]);
+  private destroy$ = new Subject<void>();
 
-  // Computed Logic
-  filteredItems = computed(() => {
-    const query = this.searchTerm().toLowerCase();
-    const allItems = this.items();
-    const displayKey = this.config().displayKey;
+  isOpen = false;
+  searchControl = new FormControl('');
 
-    if (!query) return allItems;
+  // Observables for Template
+  filteredItems$: Observable<T[]>;
+  groupedItems$: Observable<Record<string, T[]>>;
+  groupedKeys$: Observable<string[]>;
+  selected$ = this.selectedSubject.asObservable();
+  config$ = this.configSubject.asObservable();
 
-    return allItems.filter(item => {
-      const val = (item as any)[displayKey];
-      return String(val).toLowerCase().includes(query);
-    });
-  });
+  // ControlValueAccessor callbacks
+  onChange: (value: T[]) => void = () => { };
+  onTouched: () => void = () => { };
 
-  groupedItems = computed(() => {
-    const items = this.filteredItems();
-    const groupBy = this.config().groupBy;
+  constructor() {
+    // Filtered Items
+    this.filteredItems$ = combineLatest([
+      this.itemsSubject,
+      this.searchControl.valueChanges.pipe(startWith('')),
+      this.configSubject
+    ]).pipe(
+      map(([items, query, config]) => {
+        const q = (query || '').toLowerCase();
+        if (!q) return items;
+        return items.filter(item => {
+          const val = (item as any)[config.displayKey];
+          return String(val).toLowerCase().includes(q);
+        });
+      })
+    );
 
-    if (!groupBy) {
-      return { 'All Items': items };
-    }
+    // Grouped Items
+    this.groupedItems$ = combineLatest([
+      this.filteredItems$,
+      this.configSubject
+    ]).pipe(
+      map(([items, config]) => {
+        const groupBy = config.groupBy;
+        if (!groupBy) {
+          return { 'All Items': items };
+        }
 
-    const formatFn = this.config().groupFormatFn;
+        const formatFn = config.groupFormatFn;
 
-    return items.reduce((acc, item) => {
-      let groupKey = (item as any)[groupBy];
+        return items.reduce((acc, item) => {
+          let groupKey = (item as any)[groupBy];
+          if (formatFn) {
+            groupKey = formatFn(groupKey);
+          } else {
+            groupKey = String(groupKey);
+          }
 
-      if (formatFn) {
-        groupKey = formatFn(groupKey);
-      } else {
-        groupKey = String(groupKey);
-      }
+          if (!acc[groupKey]) {
+            acc[groupKey] = [];
+          }
+          acc[groupKey].push(item);
+          return acc;
+        }, {} as Record<string, T[]>);
+      })
+    );
 
-      if (!acc[groupKey]) {
-        acc[groupKey] = [];
-      }
-      acc[groupKey].push(item);
-      return acc;
-    }, {} as Record<string, T[]>);
-  });
+    // Group Keys
+    this.groupedKeys$ = this.groupedItems$.pipe(
+      map(grouped => Object.keys(grouped))
+    );
+  }
 
-  groupedKeys = computed(() => Object.keys(this.groupedItems()));
+  ngOnInit() {
+    // Subscribe to selection changes to trigger validation/touched if needed? 
+    // Usually handled in toggleItem
+  }
+
+  ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
 
   // Actions
   toggleDropdown() {
-    this.isOpen.update(v => !v);
-  }
-
-  closeDropdown() {
-    this.isOpen.set(false);
-  }
-
-  onSearch(event: Event) {
-    const input = event.target as HTMLInputElement;
-    this.searchTerm.set(input.value);
-  }
-
-  clearSearch() {
-    this.searchTerm.set('');
-  }
-
-  clearSelection() {
-    this.selected.set([]);
-  }
-
-  toggleItem(item: T) {
-    const currentSelected = this.selected();
-    const isSelected = this.isSelected(item);
-
-    if (this.config().multiSelect) {
-      if (isSelected) {
-        this.selected.set(currentSelected.filter(i => i !== item));
-      } else {
-        this.selected.set([...currentSelected, item]);
-      }
-    } else {
-      // Single select
-      this.selected.set([item]);
-      this.closeDropdown();
+    this.isOpen = !this.isOpen;
+    if (!this.isOpen) {
+      this.onTouched();
     }
   }
 
+  closeDropdown() {
+    this.isOpen = false;
+    this.onTouched();
+  }
+
+  clearSearch() {
+    this.searchControl.setValue('');
+  }
+
+  clearSelection() {
+    this.updateSelection([]);
+  }
+
+  toggleItem(item: T) {
+    const currentSelected = this.selectedSubject.value;
+    const config = this.configSubject.value;
+    const isSelected = currentSelected.includes(item);
+
+    let newSelected: T[];
+
+    if (config.multiSelect) {
+      if (isSelected) {
+        newSelected = currentSelected.filter(i => i !== item);
+      } else {
+        newSelected = [...currentSelected, item];
+      }
+    } else {
+      newSelected = [item];
+      this.closeDropdown();
+    }
+
+    this.updateSelection(newSelected);
+  }
+
+  private updateSelection(value: T[]) {
+    this.selectedSubject.next(value);
+    this.onChange(value);
+  }
+
   isSelected(item: T): boolean {
-    return this.selected().includes(item);
+    return this.selectedSubject.value.includes(item);
   }
 
   getDisplayValue(item: T): string {
-    return String((item as any)[this.config().displayKey]);
+    return String((item as any)[this.configSubject.value.displayKey]);
+  }
+
+  // ControlValueAccessor Implementation
+  writeValue(obj: any): void {
+    if (obj) {
+      this.selectedSubject.next(obj);
+    } else {
+      this.selectedSubject.next([]);
+    }
+  }
+
+  registerOnChange(fn: any): void {
+    this.onChange = fn;
+  }
+
+  registerOnTouched(fn: any): void {
+    this.onTouched = fn;
+  }
+
+  setDisabledState?(isDisabled: boolean): void {
+    // Handle disabled state if needed
   }
 }

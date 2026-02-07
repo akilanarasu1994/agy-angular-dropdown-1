@@ -6,8 +6,7 @@
 
   <main>
     <section class="controls">
-      <app-dropdown [items]="users()" [selected]="selectedUsers()" [config]="dropdownConfig"
-        (selectedChange)="onSelectionChange($event)"></app-dropdown>
+      <app-dropdown [items]="users()" [config]="dropdownConfig" [formControl]="userControl"></app-dropdown>
     </section>
 
     <section class="content">

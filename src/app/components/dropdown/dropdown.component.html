@@ -1,30 +1,29 @@
 <div class="dropdown-container">
   <!-- Trigger Button -->
-  <button class="dropdown-trigger" (click)="toggleDropdown()" [class.active]="isOpen()">
+  <button class="dropdown-trigger" (click)="toggleDropdown()" [class.active]="isOpen">
     <span class="label">
-      @if (selected().length === 0) {
+      @if ((selected$ | async)?.length === 0) {
       Select Items...
       } @else {
-      {{ selected().length }} Selected
+      {{ (selected$ | async)?.length }} Selected
       }
     </span>
-    <span class="arrow" [class.rotated]="isOpen()">▼</span>
+    <span class="arrow" [class.rotated]="isOpen">▼</span>
   </button>
 
   <!-- Dropdown Panel -->
-  @if (isOpen()) {
+  @if (isOpen) {
   <div class="dropdown-panel">
     <!-- Search & Clear -->
     <div class="search-box">
-      <input #searchInput type="text" placeholder="Search..." (input)="onSearch($event)" [value]="searchTerm()"
-        autofocus />
-      @if (searchTerm()) {
+      <input [formControl]="searchControl" type="text" placeholder="Search..." autofocus />
+      @if (searchControl.value) {
       <button class="clear-search-btn" (click)="clearSearch()">×</button>
       }
     </div>
 
     <!-- Action Bar (Clear Selection) -->
-    @if (selected().length > 0) {
+    @if ((selected$ | async)?.length! > 0) {
     <div class="action-bar">
       <button class="clear-selection-btn" (click)="clearSelection()">Clear Selection</button>
     </div>
@@ -32,18 +31,23 @@
 
     <!-- List -->
     <div class="list-container">
-      @for (group of groupedKeys(); track group) {
+      @for (group of groupedKeys$ | async; track group) {
       <div class="group-header">{{ group }}</div>
-      @for (item of groupedItems()[group]; track getDisplayValue(item)) {
-      <div class="list-item" (click)="toggleItem(item)" [class.selected]="isSelected(item)">
-        <div class="checkbox">
-          @if (isSelected(item)) {
-          <span class="check-icon">✓</span>
-          }
+
+      <ng-container *ngIf="groupedItems$ | async as groupedItems">
+        @for (item of groupedItems[group]; track item) {
+        <div class="list-item" (click)="toggleItem(item)" [class.selected]="isSelected(item)">
+          <div class="checkbox">
+            @if (isSelected(item)) {
+            <span class="check-icon">✓</span>
+            }
+          </div>
+          <!-- Need a way to display value safely. Using function call in template is not ideal but okay for now -->
+          <!-- Or pre-compute display values, but items are generic T -->
+          <span class="item-label">{{ getDisplayValue(item) }}</span>
         </div>
-        <span class="item-label">{{ getDisplayValue(item) }}</span>
-      </div>
-      }
+        }
+      </ng-container>
       } @empty {
       <div class="empty-state">No items found.</div>
       }

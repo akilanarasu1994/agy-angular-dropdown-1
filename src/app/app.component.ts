@@ -1,14 +1,16 @@
-import { Component, Inject, computed } from '@angular/core';
+import { Component, Inject, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DropdownComponent, DropdownConfig } from './components/dropdown/dropdown.component';
 import { TableComponent } from './components/table/table.component';
 import { USER_SERVICE, IUserService } from './services/user-service.token';
 import { User } from './models/user.model';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, DropdownComponent, TableComponent],
+  imports: [CommonModule, ReactiveFormsModule, DropdownComponent, TableComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
@@ -25,16 +27,17 @@ export class AppComponent {
     }
   };
 
-  // Adapters for the generic dropdown
+  userControl = new FormControl<User[]>([]);
+
+  // Adapter for the generic dropdown options
   users = computed(() => this.userService.users());
-  selectedUsers = computed(() => this.userService.selectedUsers());
 
-  // Note: DropdownComponent "selected" is two-way binding or input/output.
-  // Since we use the service as source of truth, we handle the event.
-
-  constructor(@Inject(USER_SERVICE) public userService: IUserService) { }
-
-  onSelectionChange(selected: User[]) {
-    this.userService.setSelectedUsers(selected);
+  constructor(@Inject(USER_SERVICE) public userService: IUserService) {
+    // Sync Form Control -> Service State
+    this.userControl.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(selected => {
+        this.userService.setSelectedUsers(selected || []);
+      });
   }
 }
