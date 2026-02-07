@@ -1,0 +1,24 @@
+<div class="table-container">
+    @if (userService.selectedUsers().length > 0) {
+    <table>
+        <thead>
+            <tr>
+                <th>Email Address</th>
+                <th>Date Added</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (user of userService.selectedUsers(); track user.email) {
+            <tr>
+                <td>{{ user.email }}</td>
+                <td>{{ user.dateAdded | date:'mediumDate' }}</td>
+            </tr>
+            }
+        </tbody>
+    </table>
+    } @else {
+    <div class="empty-state">
+        <p>No users selected. Use the dropdown to add users.</p>
+    </div>
+    }
+</div>
